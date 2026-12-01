@@ -5,6 +5,7 @@ import { Modal } from './components/Modal';
 import { StateMessage } from './components/StateMessage';
 import { useResource } from './components/useResource';
 import { useToast } from './components/ToastProvider';
+import { useTheme } from './useTheme';
 import { money, percent } from './format';
 import CustomizeDialog from './cashier/CustomizeDialog';
 import OrderHistoryDialog from './cashier/OrderHistoryDialog';
@@ -17,6 +18,7 @@ const isTopping = (item) => item.itemType?.toLowerCase() === 'topping';
 
 export default function Cashier() {
   const toast = useToast();
+  const { dark, toggle: toggleTheme } = useTheme();
   const { user, logout } = useAuth();
   const menu = useResource(() => Api.menu({ availableOnly: true }), []);
 
@@ -281,6 +283,10 @@ export default function Cashier() {
       {dialog === 'settings' && (
         <Modal title="Settings" onClose={() => setDialog(null)}>
           <p>Boba Bops POS System v1.0</p>
+          <label className="checkbox" style={{ marginTop: 12 }}>
+            <input type="checkbox" role="switch" checked={dark} onChange={toggleTheme} />
+            Dark mode
+          </label>
           {user && <p className="subtle" style={{ marginTop: 8 }}>Signed in as {user.name} ({user.email})</p>}
         </Modal>
       )}

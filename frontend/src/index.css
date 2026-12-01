@@ -840,3 +840,47 @@ select.field {
   align-items: center;
   gap: 10px;
 }
+
+
+/* ---------- Dark theme ---------- */
+/* Toggled from Cashier > Settings; useTheme.js sets data-theme on <html>. */
+:root[data-theme='dark'] {
+  --bg: #161412;
+  --nav-bg: #1b1917;
+  --surface: #201e1c;
+  --hover: #2a2724;
+  --row-hover: #26231f;
+  --row-pressed: #2e2a26;
+  --row-line: #2a2724;
+  --line: #33302c;
+  --line-strong: #4a453f;
+  --chip: #2a2724;
+  --text: #f1ede8;
+  --subtle: #b8b0a6;
+  --muted: #9a9288;
+  --accent: #d19a6a;
+  --bar: #c0803f;
+  --primary-hover: #d9d2c9;
+  --success: #5cb47f;
+  --warning: #e0a84a;
+  --error: #ef7d74;
+  --alert-fg: #f2a39d;
+  --alert-bg: #3a1f1d;
+  --focus: #d19a6a;
+  --on-text: #161412;
+  --on-accent: #161412;
+  --primary-active: #c4bdb4;
+  color-scheme: dark;
+}
+
+:root[data-theme='dark'] .field:focus {
+  box-shadow: 0 0 0 2px rgb(209 154 106 / 0.28);
+}
+
+:root[data-theme='dark'] select.field {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23b8b0a6' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='dark'] .modal::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
