@@ -7,6 +7,7 @@ import ReportsTab from './manager/ReportsTab';
 import XReportTab from './manager/XReportTab';
 import ProductUsageTab from './manager/ProductUsageTab';
 import DiscountsTab from './manager/DiscountsTab';
+import RewardsTab from './manager/RewardsTab';
 import './Manager.css';
 
 const PAGES = [
@@ -17,6 +18,7 @@ const PAGES = [
   { key: 'x-report', label: 'X-Report', Component: XReportTab },
   { key: 'usage', label: 'Product Usage', Component: ProductUsageTab },
   { key: 'discounts', label: 'Discounts', Component: DiscountsTab },
+  { key: 'rewards', label: 'Rewards', Component: RewardsTab },
 ];
 
 export default function Manager() {

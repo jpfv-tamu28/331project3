@@ -8,8 +8,9 @@ import { useToast } from './components/ToastProvider';
 import { money, percent } from './format';
 import CustomizeDialog from './cashier/CustomizeDialog';
 import OrderHistoryDialog from './cashier/OrderHistoryDialog';
+import RewardsBox from './kiosk/RewardsBox';
 import { customizationSummary, lineCents, orderTotals, toOrderRequest } from './cashier/order';
-import { PAYMENT_METHODS, TAX_RATE } from '../../shared/orderRules.js';
+import { PAYMENT_METHODS, REWARD_CENTS, TAX_RATE, maxRewards, normalizeEmail } from '../../shared/orderRules.js';
 import './Cashier.css';
 
 
@@ -29,6 +30,9 @@ export default function Cashier() {
   const [discountCode, setDiscountCode] = useState('');
   const [discount, setDiscount] = useState(null); // { code, rate }
   const [submitting, setSubmitting] = useState(false);
+  const [rewardEmail, setRewardEmail] = useState('');
+  const [rewardPoints, setRewardPoints] = useState(null); // balance once looked up
+  const [redeem, setRedeem] = useState(0); // $1 rewards the customer chose to use
 
   const items = useMemo(() => menu.data ?? [], [menu.data]);
   const drinks = useMemo(() => items.filter((i) => !isTopping(i)), [items]);
@@ -43,12 +47,21 @@ export default function Cashier() {
       && (d.name.toLowerCase().includes(q) || d.category.toLowerCase().includes(q)));
   }, [drinks, query, category]);
 
-  const totals = orderTotals(lines, discount?.rate ?? 0);
+  const baseTotals = orderTotals(lines, discount?.rate ?? 0);
+  const maxRedeem = rewardPoints === null ? 0 : maxRewards(rewardPoints, baseTotals.total);
+  const redeemCount = Math.min(redeem, maxRedeem); // the order may have shrunk since it was chosen
+  const rewardCents = redeemCount * REWARD_CENTS;
+  const totals = { ...baseTotals, reward: rewardCents, total: baseTotals.total - rewardCents };
+  // A half-typed email would silently earn nothing, so payment waits until it's valid or empty.
+  const emailIncomplete = rewardEmail.trim() !== '' && !normalizeEmail(rewardEmail);
 
   const resetOrder = () => {
     setLines([]);
     setDiscount(null);
     setDiscountCode('');
+    setRewardEmail('');
+    setRewardPoints(null);
+    setRedeem(0);
   };
 
   const saveLine = (line) => {
@@ -85,8 +98,13 @@ export default function Cashier() {
         items: toOrderRequest(lines),
         discountCode: discount?.code,
         paymentMethod: payment,
+        rewardEmail: normalizeEmail(rewardEmail),
+        redeemRewards: redeemCount,
       });
-      toast.success(`Order #${order.id} recorded`, `${money(order.totalCents)} paid by ${PAYMENT_METHODS.find((p) => p.value === payment).label.toLowerCase()}.`);
+      const paid = `${money(order.totalCents)} paid by ${PAYMENT_METHODS.find((p) => p.value === payment).label.toLowerCase()}.`;
+      const points = order.pointsBalance == null ? ''
+        : ` Earned ${order.pointsEarned.toLocaleString()} points (balance ${order.pointsBalance.toLocaleString()}).`;
+      toast.success(`Order #${order.id} recorded`, paid + points);
       resetOrder();
     } catch (err) {
       toast.error("Couldn't save the order", errorMessage(err));
@@ -224,6 +242,7 @@ export default function Cashier() {
             <div><dt>Subtotal</dt><dd>{money(totals.subtotal)}</dd></div>
             <div><dt>Taxes ({percent(TAX_RATE)})</dt><dd>{money(totals.tax)}</dd></div>
             <div><dt>Discounts</dt><dd>-{money(totals.discount)}</dd></div>
+            {totals.reward > 0 && <div><dt>Rewards</dt><dd>-{money(totals.reward)}</dd></div>}
             <div className="grand"><dt>Total</dt><dd>{money(totals.total)}</dd></div>
           </dl>
 
@@ -257,12 +276,22 @@ export default function Cashier() {
           </form>
           {discount && <p className="discount-note">{discount.code}: {Math.round(discount.rate * 100)}% off</p>}
 
+          <RewardsBox
+            email={rewardEmail}
+            onEmailChange={(value) => { setRewardEmail(value); setRewardPoints(null); setRedeem(0); }}
+            points={rewardPoints}
+            onPoints={setRewardPoints}
+            redeem={redeemCount}
+            maxRedeem={maxRedeem}
+            onRedeem={setRedeem}
+          />
+
           <div className="due-row">
             <span className="subtle">Amount due</span>
             <strong aria-live="polite">{money(totals.total)}</strong>
           </div>
 
-          <button type="button" className="btn btn-primary btn-lg btn-block" onClick={finishPayment} disabled={submitting}>
+          <button type="button" className="btn btn-primary btn-lg btn-block" onClick={finishPayment} disabled={submitting || emailIncomplete}>
             {submitting ? 'Saving order…' : 'Finish Payment'}
           </button>
         </div>
