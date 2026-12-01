@@ -59,7 +59,12 @@ app.use(
 app.use('/api/reports', requireStaffAuth, reportRoutes);
 app.use('/api/weather', weatherRoutes);
 app.use('/api/pokemon', pokemonRoutes);
-app.use('/api/rewards', rewardRoutes);
+app.use(
+  '/api/rewards',
+  // Customers check their own balance by email; listing and editing accounts is staff only.
+  (req, res, next) => (req.method === 'GET' && req.path === '/' ? next() : requireStaffAuth(req, res, next)),
+  rewardRoutes,
+);
 app.use('/api/translate', translateRoutes);
 
 app.use('/api', (_req, res) => {

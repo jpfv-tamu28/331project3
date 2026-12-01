@@ -8,7 +8,7 @@
     "dev": "concurrently -n api,web -c yellow,cyan \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
     "dev:lt": "node scripts/lt.js",
     "build": "npm --prefix frontend run build",
-    "test": "npm --prefix backend test",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
     "start": "node backend/src/server.js"
   },
   "devDependencies": {

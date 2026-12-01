@@ -66,6 +66,8 @@ export const Api = {
   weatherSuggestions: () => api.get('/weather/suggestions').then((r) => r.data),
   pokemon: (id) => api.get(`/pokemon/${id}`).then((r) => r.data),
   rewards: (email) => api.get('/rewards', { params: { email } }).then((r) => r.data),
+  rewardAccounts: () => api.get('/rewards/accounts').then((r) => r.data),
+  setRewardPoints: (id, points) => api.patch(`/rewards/accounts/${id}`, { points }).then((r) => r.data),
   translateLanguages: () => api.get('/translate/languages').then((r) => r.data),
   translate: (q, target, { signal } = {}) =>
     api.post('/translate', { q, source: 'en', target }, { signal, timeout: 30000 }).then((r) => r.data),
