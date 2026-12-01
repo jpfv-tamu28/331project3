@@ -126,11 +126,12 @@ export function priceOrder(lines, menuRows, discount = null) {
   return { priced, subtotalCents, taxCents, discountCents, totalCents };
 }
 
-// Subtracts each ordered item's recipe ingredients from inventory (clamped at 0).
+// Subtracts each ordered item's recipe ingredients from inventory. Throws 409 if any would go
+// negative, which rolls back the caller's transaction so the order is never placed.
 export async function deductOrderInventory(client, orderId) {
-  await client.query(
+  const { rows } = await client.query(
     `UPDATE inventory i
-     SET quantity_on_hand = GREATEST(0, i.quantity_on_hand - used.amount),
+     SET quantity_on_hand = i.quantity_on_hand - used.amount,
          updated_at = NOW()
      FROM (
        SELECT r.inventory_id, SUM(oi.quantity * r.quantity_required) AS amount
@@ -139,9 +140,12 @@ export async function deductOrderInventory(client, orderId) {
        WHERE oi.order_id = $1
        GROUP BY r.inventory_id
      ) used
-     WHERE i.inventory_id = used.inventory_id`,
+     WHERE i.inventory_id = used.inventory_id
+     RETURNING i.ingredient_name AS name, i.quantity_on_hand AS "onHand"`,
     [orderId],
   );
+  const short = rows.filter((r) => Number(r.onHand) < 0).map((r) => r.name);
+  if (short.length) throw new HttpError(409, `Not enough inventory for this order: ${short.join(', ')}.`);
 }
 
 const dollars = (cents) => `$${(cents / 100).toFixed(2)}`;

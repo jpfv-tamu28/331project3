@@ -338,7 +338,7 @@ describe('deductOrderInventory', () => {
     const fakeClient = {
       async query(sql, params) {
         calls.push({ sql, params });
-        return { rowCount: 2 };
+        return { rows: [{ name: 'Black Tea', onHand: '3.00' }] };
       },
     };
 
@@ -349,6 +349,15 @@ describe('deductOrderInventory', () => {
     assert.match(calls[0].sql, /UPDATE inventory/i);
     assert.match(calls[0].sql, /JOIN recipes/i);
     assert.match(calls[0].sql, /FROM order_items/i);
+  });
+
+  it('rejects with 409 naming each ingredient that would go negative', async () => {
+    const fakeClient = {
+      async query() {
+        return { rows: [{ name: 'Black Tea', onHand: '-1.50' }, { name: 'Milk', onHand: '2' }, { name: 'Boba', onHand: '-4' }] };
+      },
+    };
+    await expectAsyncHttpError(() => deductOrderInventory(fakeClient, 42), 409, /Black Tea, Boba\./);
   });
 });
 
@@ -396,7 +405,7 @@ describe('orders HTTP routes', () => {
         }
         if (sql.startsWith('UPDATE inventory')) {
           recordedInserts.push({ table: 'inventory', params });
-          return { rowCount: 1 };
+          return { rows: [] };
         }
         if (sql.includes('pg_notify')) return { rows: [] };
         throw new Error(`Unexpected SQL in test: ${sql}`);
