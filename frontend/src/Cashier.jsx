@@ -262,7 +262,7 @@ export default function Cashier() {
             <strong aria-live="polite">{money(totals.total)}</strong>
           </div>
 
-          <button type="button" className="btn btn-primary btn-lg btn-block" onClick={finishPayment} disabled={submitting}>
+          <button type="button" className="btn btn-primary btn-lg btn-block" onClick={finishPayment} disabled={submitting || lines.length === 0}>
             {submitting ? 'Saving order…' : 'Finish Payment'}
           </button>
         </div>
