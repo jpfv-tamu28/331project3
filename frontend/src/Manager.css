@@ -6,7 +6,38 @@
 }
 
 .manager-top {
-  border-bottom: 1px solid var(--line);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.manager-top :focus-visible {
+  outline-color: var(--on-brand);
+}
+
+.manager-top .subtle {
+  color: var(--on-brand-muted);
+}
+
+.manager-top .btn-secondary {
+  background: var(--on-brand-hover);
+  color: var(--on-brand);
+}
+
+.manager-top .btn-secondary:hover:not(:disabled) {
+  background: var(--on-brand-line);
+}
+
+.manager-top .tab {
+  color: var(--on-brand-muted);
+}
+
+.manager-top .tab:hover,
+.manager-top .tab[aria-selected='true'] {
+  color: var(--on-brand);
+}
+
+.manager-top .tab[aria-selected='true'] {
+  border-bottom-color: var(--on-brand);
 }
 
 .manager-header {

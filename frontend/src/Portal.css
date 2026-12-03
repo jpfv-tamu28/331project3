@@ -6,7 +6,12 @@
   gap: 32px;
   min-height: 100%;
   padding: 32px 24px;
-  background: var(--bg);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.portal :focus-visible {
+  outline-color: var(--on-brand);
 }
 
 .portal-header {
@@ -20,7 +25,7 @@
 
 .portal-header p {
   margin-top: 8px;
-  color: var(--subtle);
+  color: var(--on-brand-muted);
 }
 
 .portal-options {
@@ -48,7 +53,7 @@
 }
 
 .portal-card:hover {
-  border-color: var(--line-strong);
+  border-color: var(--on-brand);
 }
 
 .portal-card:active {
