@@ -4,7 +4,7 @@ import { Segmented } from '../components/Segmented';
 import { Stepper } from '../components/Stepper';
 import { money } from '../format';
 import {
-  ICE_LEVELS, MAX_QUANTITY, MAX_TOPPING_COUNT, SIZES, SUGAR_LEVELS, sizedPriceCents,
+  HOT, ICE_LEVELS, MAX_QUANTITY, MAX_TOPPING_COUNT, SIZES, SUGAR_LEVELS, hasIceChoice, sizedPriceCents,
 } from '../../../shared/orderRules.js';
 import { lineCents } from './order';
 
@@ -17,7 +17,10 @@ const isBoba = (t) => /boba|tapioca/i.test(t.name);
  */
 export default function CustomizeDialog({ item, toppings, existing, onSave, onClose, className, width = 480 }) {
   const [size, setSize] = useState(existing?.size ?? 'M');
-  const [ice, setIce] = useState(existing?.ice ?? '100%');
+  const iced = hasIceChoice(item);
+  const [hot, setHot] = useState(existing?.ice === HOT);
+  // Kept while Hot is picked, so switching back to Iced restores the last ice level.
+  const [ice, setIce] = useState(existing?.ice && existing.ice !== HOT ? existing.ice : '100%');
   const [sugar, setSugar] = useState(existing?.sugar ?? '100%');
   const [quantity, setQuantity] = useState(existing?.quantity ?? 1);
   // Each add-on keeps its own count, so a drink can take e.g. two scoops of boba.
@@ -31,11 +34,11 @@ export default function CustomizeDialog({ item, toppings, existing, onSave, onCl
   const line = useMemo(() => ({
     item,
     size,
-    ice,
+    ice: !iced ? null : hot ? HOT : ice,
     sugar,
     quantity,
     toppings: toppings.filter((t) => counts[t.id] > 0).map((t) => ({ item: t, count: counts[t.id] })),
-  }), [item, size, ice, sugar, quantity, toppings, counts]);
+  }), [item, size, iced, hot, ice, sugar, quantity, toppings, counts]);
 
   return (
     <Modal
@@ -64,10 +67,19 @@ export default function CustomizeDialog({ item, toppings, existing, onSave, onCl
           />
         </fieldset>
 
-        <fieldset>
-          <legend>Ice Level</legend>
-          <Segmented label="Ice level" options={ICE_LEVELS} value={ice} onChange={setIce} />
-        </fieldset>
+        {iced && (
+          <fieldset>
+            <legend>Temperature</legend>
+            <Segmented label="Temperature" options={['Iced', HOT]} value={hot ? HOT : 'Iced'} onChange={(v) => setHot(v === HOT)} />
+          </fieldset>
+        )}
+
+        {iced && !hot && (
+          <fieldset>
+            <legend>Ice Level</legend>
+            <Segmented label="Ice level" options={ICE_LEVELS} value={ice} onChange={setIce} />
+          </fieldset>
+        )}
 
         <fieldset>
           <legend>Sugar Level</legend>

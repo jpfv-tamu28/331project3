@@ -51,6 +51,14 @@ describe('customizationSummary', () => {
       'Ice: 50%, Sug: 100% + Tapioca Pearls ×2, Lychee Jelly',
     );
   });
+
+  it('leaves out ice for slushes', () => {
+    assert.equal(customizationSummary(line({ ice: null })), 'Sug: 100%');
+  });
+
+  it('says Hot instead of an ice level for hot drinks', () => {
+    assert.equal(customizationSummary(line({ ice: 'Hot' })), 'Hot, Sug: 100%');
+  });
 });
 
 describe('toOrderRequest', () => {
