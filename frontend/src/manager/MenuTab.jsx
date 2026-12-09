@@ -6,7 +6,7 @@ import { StatusBadge, TableView } from '../components/TableView';
 import { useResource } from '../components/useResource';
 import { useToast } from '../components/ToastProvider';
 import { capitalize, parsePriceCents } from '../format';
-import { ITEM_TYPES } from '../../../shared/orderRules.js';
+import { ITEM_TYPES, PLAIN_CATEGORIES } from '../../../shared/orderRules.js';
 import SeasonalItemDialog from './SeasonalItemDialog';
 
 const isTopping = (m) => m.itemType?.toLowerCase() === 'topping';
@@ -47,7 +47,7 @@ export default function MenuTab({ refreshKey }) {
     return <StateMessage loading={menu.loading} error={menu.error} onRetry={menu.reload} />;
   }
   // Only categories already on the menu can be chosen, as in the Java dialog.
-  const categories = [...new Set(menu.data.map((m) => m.category))].sort();
+  const categories = [...new Set([...menu.data.map((m) => m.category), ...PLAIN_CATEGORIES])].sort();
 
   return (
     <>
@@ -101,6 +101,7 @@ function MenuItemDialog({ item, categories, onClose, onSaved }) {
   const [itemType, setItemType] = useState(item.itemType ?? ITEM_TYPES[0]);
   const [price, setPrice] = useState(item.priceCents != null ? (item.priceCents / 100).toFixed(2) : '');
   const [isAvailable, setAvailable] = useState(item.isAvailable ?? true);
+  const [description, setDescription] = useState(item.description ?? '');
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
@@ -115,7 +116,9 @@ function MenuItemDialog({ item, categories, onClose, onSaved }) {
     }
     setBusy(true);
     try {
-      await Api.saveMenuItem(editingId, { name: name.trim(), category, itemType, priceCents, isAvailable });
+      await Api.saveMenuItem(editingId, {
+        name: name.trim(), category, itemType, priceCents, isAvailable, description: description.trim(),
+      });
       toast.success(editingId ? 'Menu item updated' : 'Menu item added', name.trim());
       onSaved();
     } catch (err) {
@@ -140,6 +143,9 @@ function MenuItemDialog({ item, categories, onClose, onSaved }) {
         <label htmlFor="mi-price">Price ($)</label>
         <input id="mi-price" className="field" inputMode="decimal" placeholder="5.25" value={price}
           onChange={(e) => setPrice(e.target.value)} />
+        <label htmlFor="mi-description">Description</label>
+        <textarea id="mi-description" className="field" rows={3} value={description}
+          onChange={(e) => setDescription(e.target.value)} />
         <span />
         <label className="checkbox">
           <input type="checkbox" checked={isAvailable} onChange={(e) => setAvailable(e.target.checked)} />

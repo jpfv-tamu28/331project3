@@ -10,8 +10,12 @@ import { money, percent } from './format';
 import CustomizeDialog from './cashier/CustomizeDialog';
 import OrderHistoryDialog from './cashier/OrderHistoryDialog';
 import RewardsBox from './kiosk/RewardsBox';
-import { customizationSummary, lineCents, orderTotals, toOrderRequest } from './cashier/order';
-import { PAYMENT_METHODS, REWARD_CENTS, TAX_RATE, maxRewards, normalizeEmail } from '../../shared/orderRules.js';
+import {
+  addPlainItem, customizationSummary, lineCents, orderTotals, toOrderRequest,
+} from './cashier/order';
+import {
+  PAYMENT_METHODS, REWARD_CENTS, TAX_RATE, isPlainItem, maxRewards, normalizeEmail,
+} from '../../shared/orderRules.js';
 import './Cashier.css';
 
 
@@ -173,7 +177,13 @@ export default function Cashier() {
               <ul className="menu-grid">
                 {visible.map((item) => (
                   <li key={item.id}>
-                    <button type="button" className="menu-card" onClick={() => setEditing({ item, index: -1 })}>
+                    <button
+                      type="button"
+                      className="menu-card"
+                      onClick={() => (isPlainItem(item)
+                        ? setLines((current) => addPlainItem(current, item))
+                        : setEditing({ item, index: -1 }))}
+                    >
                       <span className="menu-card-name">{item.name}</span>
                       <span className="menu-card-category">{item.category}</span>
                       <span className="menu-card-price">{money(item.priceCents)}</span>
@@ -201,28 +211,38 @@ export default function Cashier() {
           ) : (
             <ul aria-label="Order items">
               {lines.map((line, index) => {
-                const label = `${line.item.name} (${line.size})`;
+                const plain = isPlainItem(line.item);
+                const label = plain ? line.item.name : `${line.item.name} (${line.size})`;
+                const title = (
+                  <strong>
+                    {label}
+                    {line.quantity > 1 && ` ×${line.quantity}`}
+                  </strong>
+                );
                 return (
                   // eslint-disable-next-line react/no-array-index-key
                   <li key={index} className="order-line">
-                    {/* Tapping anywhere on the line edits it, like the Java row. */}
-                    <button type="button" className="order-line-main" onClick={() => setEditing({ item: line.item, index })}>
-                      <strong>
-                        {label}
-                        {line.quantity > 1 && ` ×${line.quantity}`}
-                      </strong>
-                      <span className="muted">{customizationSummary(line)}</span>
-                    </button>
+                    {plain ? (
+                      <div className="order-line-main">{title}</div>
+                    ) : (
+                      // Tapping anywhere on the line edits it, like the Java row.
+                      <button type="button" className="order-line-main" onClick={() => setEditing({ item: line.item, index })}>
+                        {title}
+                        <span className="muted">{customizationSummary(line)}</span>
+                      </button>
+                    )}
                     <span className="order-line-price">{money(lineCents(line))}</span>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={`Edit ${label}`}
-                      title="Edit this drink"
-                      onClick={() => setEditing({ item: line.item, index })}
-                    >
-                      ✏︎
-                    </button>
+                    {plain ? <span className="icon-btn" aria-hidden="true" style={{ visibility: 'hidden' }}>✏︎</span> : (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={`Edit ${label}`}
+                        title="Edit this drink"
+                        onClick={() => setEditing({ item: line.item, index })}
+                      >
+                        ✏︎
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="icon-btn"

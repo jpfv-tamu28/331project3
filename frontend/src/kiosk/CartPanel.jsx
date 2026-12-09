@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Segmented } from '../components/Segmented';
 import { Stepper } from '../components/Stepper';
 import { money, percent } from '../format';
-import { MAX_QUANTITY, PAYMENT_METHODS, SIZES, TAX_RATE } from '../../../shared/orderRules.js';
+import { MAX_QUANTITY, PAYMENT_METHODS, SIZES, TAX_RATE, isPlainItem } from '../../../shared/orderRules.js';
 import { customizationSummary, lineCents } from '../cashier/order';
 import DrinkArt from './DrinkArt';
 import RewardsBox from './RewardsBox';
@@ -45,14 +45,15 @@ export default function CartPanel({
         ) : (
           <ul aria-label="Drinks in your order">
             {lines.map((line, index) => {
-              const name = `${line.item.name}, ${SIZE_NAMES[line.size]}`;
+              const plain = isPlainItem(line.item);
+              const name = plain ? line.item.name : `${line.item.name}, ${SIZE_NAMES[line.size]}`;
               return (
                 // eslint-disable-next-line react/no-array-index-key
                 <li key={index} className="kiosk-cart-line">
                   <div className="kiosk-cart-thumb"><DrinkArt item={line.item} /></div>
                   <div className="kiosk-cart-info">
                     <strong>{line.item.name}</strong>
-                    <span>{SIZE_NAMES[line.size]} · {customizationSummary(line)}</span>
+                    {!plain && <span>{SIZE_NAMES[line.size]} · {customizationSummary(line)}</span>}
                     <div className="kiosk-cart-actions">
                       <Stepper
                         small
@@ -63,10 +64,12 @@ export default function CartPanel({
                         onChange={(q) => onQuantity(index, q)}
                       />
                       <span className="kiosk-line-btns">
-                        <button type="button" className="kiosk-line-btn" onClick={() => onEdit(index)}
-                          aria-label={`Edit ${name}`}>
-                          <span aria-hidden="true">✎</span> Edit
-                        </button>
+                        {!plain && (
+                          <button type="button" className="kiosk-line-btn" onClick={() => onEdit(index)}
+                            aria-label={`Edit ${name}`}>
+                            <span aria-hidden="true">✎</span> Edit
+                          </button>
+                        )}
                         <button type="button" className="kiosk-line-btn kiosk-line-btn-remove" onClick={() => onRemove(index)}
                           aria-label={`Remove ${name}`}>
                           <span aria-hidden="true">✕</span> Remove

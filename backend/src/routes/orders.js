@@ -6,7 +6,7 @@ import { escapeHtml, sendEmail } from '../email.js';
 import { notifyOrderPlaced, orderEventStream } from '../orderEvents.js';
 import {
   HOT, ICE_LEVELS, MAX_QUANTITY, MAX_TOPPING_COUNT, PAYMENT_METHODS, POINTS_PER_REWARD, REWARD_CENTS, SIZES,
-  SUGAR_LEVELS, TAX_RATE, hasIceChoice, pointsForPayment, sizedPriceCents,
+  SUGAR_LEVELS, TAX_RATE, hasIceChoice, isPlainItem, pointsForPayment, sizedPriceCents,
 } from '../../../shared/orderRules.js';
 
 // Active, in-window, not-exhausted code -> discount row, or null. `db` is the pool or a transaction client.
@@ -64,11 +64,12 @@ export function parseLines(items) {
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
       throw new HttpError(400, `Quantity must be between 1 and ${MAX_QUANTITY}.`);
     }
-    if (!SIZES.some((sz) => sz.value === line.size)) throw new HttpError(400, 'Size must be S, M or L.');
-    if (line.ice !== null && line.ice !== HOT && !ICE_LEVELS.includes(line.ice)) {
+    const { size, ice, sugar } = line;
+    if (size !== null && !SIZES.some((sz) => sz.value === size)) throw new HttpError(400, 'Size must be S, M or L.');
+    if (ice !== null && ice !== HOT && !ICE_LEVELS.includes(ice)) {
       throw new HttpError(400, 'Invalid ice level.');
     }
-    if (!SUGAR_LEVELS.includes(line.sugar)) throw new HttpError(400, 'Invalid sugar level.');
+    if (sugar !== null && !SUGAR_LEVELS.includes(sugar)) throw new HttpError(400, 'Invalid sugar level.');
     const toppings = (Array.isArray(line.toppings) ? line.toppings : []).map((t) => {
       const count = Number(t?.count);
       if (!Number.isInteger(count) || count < 1 || count > MAX_TOPPING_COUNT) {
@@ -76,7 +77,7 @@ export function parseLines(items) {
       }
       return { menuItemId: requireId(t?.menuItemId, 'Add-on'), count };
     });
-    return { menuItemId, quantity, size: line.size, ice: line.ice, sugar: line.sugar, toppings };
+    return { menuItemId, quantity, size, ice, sugar, toppings };
   });
 }
 
@@ -115,6 +116,15 @@ export function priceOrder(lines, menuRows, discount = null) {
   let subtotalCents = 0;
   const priced = lines.map((line) => {
     const drink = find(line.menuItemId, false);
+    if (isPlainItem(drink)) {
+      if (line.toppings.length > 0) throw new HttpError(400, `${drink.name} can't have add-ons.`);
+      subtotalCents += drink.priceCents * line.quantity;
+      return {
+        ...line, size: null, ice: null, sugar: null, drink, drinkCents: drink.priceCents, toppings: [],
+      };
+    }
+    if (line.size === null) throw new HttpError(400, 'Size must be S, M or L.');
+    if (line.sugar === null) throw new HttpError(400, 'Invalid sugar level.');
     if (line.ice === HOT && !hasIceChoice(drink)) throw new HttpError(400, `${drink.name} can't be served hot.`);
     const toppings = line.toppings.map((t) => ({ ...t, item: find(t.menuItemId, true) }));
     const drinkCents = sizedPriceCents(drink.priceCents, line.size);
@@ -381,7 +391,9 @@ export function createOrderRoutes({
       const hotItemIds = [];
       for (const line of priced) {
         const ice = line.ice === null ? '' : line.ice === HOT ? 'hot, ' : `${line.ice} ice, `;
-        const snapshot = `${line.drink.name} (${line.size}, ${ice}${line.sugar} sugar)`;
+        const snapshot = line.size === null
+          ? line.drink.name
+          : `${line.drink.name} (${line.size}, ${ice}${line.sugar} sugar)`;
         const { rows: [{ id: parentId }] } = await client.query(insertLine,
           [orderId, line.drink.id, null, snapshot, line.quantity, line.drinkCents]);
         if (line.ice === HOT) hotItemIds.push(parentId);

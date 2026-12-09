@@ -5,6 +5,9 @@ export const TAX_RATE = 0.0825;
 
 export const ITEM_TYPES = ['drink', 'topping'];
 
+export const PLAIN_CATEGORIES = ['Food', 'Water'];
+export const isPlainItem = (item) => PLAIN_CATEGORIES.includes(item?.category);
+
 // A drink's menu price is its Medium price; the other sizes adjust it by deltaCents.
 export const SIZES = [
   { value: 'S', label: 'Small', deltaCents: -50 },

@@ -23,6 +23,9 @@ function parseMenuItem(body = {}) {
     itemType,
     priceCents: requireCents(body.priceCents),
     isAvailable: body.isAvailable !== false,
+    description: typeof body.description === 'string' && body.description.trim() !== ''
+      ? body.description.trim()
+      : null,
   };
 }
 
@@ -31,10 +34,10 @@ function parseMenuItem(body = {}) {
 async function insertMenuItem(client, item) {
   await client.query('LOCK TABLE menu_items IN SHARE ROW EXCLUSIVE MODE');
   const { rows } = await client.query(
-    `INSERT INTO menu_items (menu_item_id, name, category, item_type, price_cents, is_available)
-     VALUES ((SELECT COALESCE(MAX(menu_item_id), 0) + 1 FROM menu_items), $1, $2, $3, $4, $5)
+    `INSERT INTO menu_items (menu_item_id, name, category, item_type, price_cents, is_available, description)
+     VALUES ((SELECT COALESCE(MAX(menu_item_id), 0) + 1 FROM menu_items), $1, $2, $3, $4, $5, $6)
      RETURNING menu_item_id AS id`,
-    [item.name, item.category, item.itemType, item.priceCents, item.isAvailable],
+    [item.name, item.category, item.itemType, item.priceCents, item.isAvailable, item.description],
   );
   return rows[0].id;
 }
@@ -62,9 +65,10 @@ router.put('/:id', asyncRoute(async (req, res) => {
   const id = requireId(req.params.id);
   const item = parseMenuItem(req.body);
   const { rowCount } = await pool.query(
-    `UPDATE menu_items SET name = $1, category = $2, item_type = $3, price_cents = $4, is_available = $5
-     WHERE menu_item_id = $6`,
-    [item.name, item.category, item.itemType, item.priceCents, item.isAvailable, id],
+    `UPDATE menu_items SET name = $1, category = $2, item_type = $3, price_cents = $4, is_available = $5,
+                           description = $6
+     WHERE menu_item_id = $7`,
+    [item.name, item.category, item.itemType, item.priceCents, item.isAvailable, item.description, id],
   );
   if (rowCount === 0) throw new HttpError(404, `Menu item #${id} was not found.`);
   res.json({ id });

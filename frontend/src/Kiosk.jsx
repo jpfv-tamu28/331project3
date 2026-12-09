@@ -6,8 +6,8 @@ import { useResource } from './components/useResource';
 import { useToast } from './components/ToastProvider';
 import { money } from './format';
 import CustomizeDialog from './cashier/CustomizeDialog';
-import { orderTotals, toOrderRequest } from './cashier/order';
-import { REWARD_CENTS, maxRewards, normalizeEmail } from '../../shared/orderRules.js';
+import { addPlainItem, orderTotals, toOrderRequest } from './cashier/order';
+import { REWARD_CENTS, isPlainItem, maxRewards, normalizeEmail } from '../../shared/orderRules.js';
 import CartPanel from './kiosk/CartPanel';
 import DrinkArt from './kiosk/DrinkArt';
 import OrderBuddy from './kiosk/OrderBuddy';
@@ -238,6 +238,12 @@ export default function Kiosk() {
     toast.success('Added to your order', item.name);
   };
 
+  const addPlain = (item) => {
+    setLines((list) => addPlainItem(list, item));
+    setBump((b) => b + 1);
+    toast.success('Added to your order', item.name);
+  };
+
   const startOver = useCallback(() => {
     setLines([]);
     setPlaced(null);
@@ -409,23 +415,25 @@ export default function Kiosk() {
                         type="button"
                         className="kiosk-tile"
                         style={{ '--tile-color': flavorColor(item.name) }}
-                        onClick={() => setEditing({ item, index: -1 })}
+                        onClick={() => (isPlainItem(item) ? addPlain(item) : setEditing({ item, index: -1 }))}
                       >
                         <span className="kiosk-tile-art"><DrinkArt item={item} /></span>
                         <span className="kiosk-tile-name">{item.name}</span>
                         {item.description && <span className="kiosk-tile-desc">{item.description}</span>}
                         <span className="kiosk-tile-price">{money(item.priceCents)}</span>
                       </button>
-                      <button
-                        type="button"
-                        className="kiosk-tile-add"
-                        aria-label={`Add ${item.name} to order`}
-                        onClick={() => quickAdd(item)}
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                          <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-                        </svg>
-                      </button>
+                      {!isPlainItem(item) && (
+                        <button
+                          type="button"
+                          className="kiosk-tile-add"
+                          aria-label={`Add ${item.name} to order`}
+                          onClick={() => quickAdd(item)}
+                        >
+                          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                          </svg>
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>

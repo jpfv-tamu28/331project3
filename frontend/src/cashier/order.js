@@ -10,6 +10,12 @@ export function unitCents(line) {
 
 export const lineCents = (line) => unitCents(line) * line.quantity;
 
+export function addPlainItem(lines, item) {
+  const i = lines.findIndex((l) => l.item.id === item.id);
+  if (i >= 0) return lines.map((l, j) => (j === i ? { ...l, quantity: l.quantity + 1 } : l));
+  return [...lines, { item, size: null, ice: null, sugar: null, quantity: 1, toppings: [] }];
+}
+
 /** "Ice: 50%, Sug: 100% + Tapioca Pearls (Boba) ×2, Lychee Jelly"; hot drinks say "Hot", slushes skip it. */
 export function customizationSummary(line) {
   const toppings = line.toppings
