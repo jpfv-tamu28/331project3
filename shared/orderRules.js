@@ -20,6 +20,10 @@ export const sizedPriceCents = (menuPriceCents, size) => Math.max(0,
 const percentSteps = (max) => Array.from({ length: max / 25 + 1 }, (_, i) => `${i * 25}%`);
 export const ICE_LEVELS = percentSteps(100); // 0%, 25%, 50%, 75%, 100%
 export const SUGAR_LEVELS = percentSteps(150); // 0% … 150%
+// A line's ice is an ICE_LEVELS value, HOT for a hot drink, or null for slushes, which are
+// blended with ice and so get neither an ice choice nor a hot option.
+export const HOT = 'Hot';
+export const hasIceChoice = (item) => item?.category !== 'Slush';
 
 export const MAX_TOPPING_COUNT = 5;
 export const MAX_QUANTITY = 99;

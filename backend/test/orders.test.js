@@ -185,6 +185,9 @@ describe('parseLines', () => {
     // Levels go in 25% steps; 125% and 150% are only offered for sugar, not ice.
     expectHttpError(() => parseLines([validLine({ ice: '125%' })]), 400, /Invalid ice level/);
     expectHttpError(() => parseLines([validLine({ ice: '150%' })]), 400, /Invalid ice level/);
+    expectHttpError(() => parseLines([validLine({ ice: undefined })]), 400, /Invalid ice level/);
+    assert.equal(parseLines([validLine({ ice: null })])[0].ice, null); // slushes have no ice choice
+    assert.equal(parseLines([validLine({ ice: 'Hot' })])[0].ice, 'Hot');
     expectHttpError(() => parseLines([validLine({ ice: '30%' })]), 400, /Invalid ice level/);
     expectHttpError(() => parseLines([validLine({ sugar: '175%' })]), 400, /Invalid sugar level/);
     expectHttpError(() => parseLines([validLine({ sugar: '200%' })]), 400, /Invalid sugar level/);
@@ -259,6 +262,12 @@ describe('parseOrderInput', () => {
 });
 
 describe('priceOrder', () => {
+  it('rejects a hot slush but allows a hot milk tea', () => {
+    const menu = [...SAMPLE_MENU, { id: 3, name: 'Strawberry Slush', category: 'Slush', itemType: 'drink', priceCents: 600 }];
+    expectHttpError(() => priceOrder(parseLines([validLine({ menuItemId: 3, ice: 'Hot' })]), menu), 400, /can't be served hot/);
+    assert.equal(priceOrder(parseLines([validLine({ menuItemId: 1, ice: 'Hot' })]), menu).subtotalCents, 525);
+  });
+
   it('prices a single drink with 8.25% rounded tax and no discount', () => {
     const lines = parseLines([validLine({ menuItemId: 1, quantity: 1 })]);
     const result = priceOrder(lines, SAMPLE_MENU);
@@ -345,7 +354,7 @@ describe('deductOrderInventory', () => {
     await deductOrderInventory(fakeClient, 42);
 
     assert.equal(calls.length, 1);
-    assert.deepEqual(calls[0].params, [42]);
+    assert.deepEqual(calls[0].params, [42, []]);
     assert.match(calls[0].sql, /UPDATE inventory/i);
     assert.match(calls[0].sql, /JOIN recipes/i);
     assert.match(calls[0].sql, /FROM order_items/i);
@@ -502,7 +511,7 @@ describe('orders HTTP routes', () => {
         table: 'order_items',
         params: [42, 10, 101, 'Tapioca Pearls (Boba)', 6, 75],
       },
-      { table: 'inventory', params: [42] },
+      { table: 'inventory', params: [42, []] },
     ]);
   });
 

@@ -1,6 +1,6 @@
 // Order-line helpers for the cashier and kiosk screens.
 // All money is in cents; the server re-prices every order from the database, using the same math.
-import { TAX_RATE, sizedPriceCents } from '../../../shared/orderRules.js';
+import { HOT, TAX_RATE, sizedPriceCents } from '../../../shared/orderRules.js';
 
 /** Price of one drink with its add-ons, before quantity. */
 export function unitCents(line) {
@@ -10,12 +10,13 @@ export function unitCents(line) {
 
 export const lineCents = (line) => unitCents(line) * line.quantity;
 
-/** "Ice: 50%, Sug: 100% + Tapioca Pearls (Boba) ×2, Lychee Jelly" */
+/** "Ice: 50%, Sug: 100% + Tapioca Pearls (Boba) ×2, Lychee Jelly"; hot drinks say "Hot", slushes skip it. */
 export function customizationSummary(line) {
   const toppings = line.toppings
     .map((t) => (t.count > 1 ? `${t.item.name} ×${t.count}` : t.item.name))
     .join(', ');
-  return `Ice: ${line.ice}, Sug: ${line.sugar}${toppings ? ` + ${toppings}` : ''}`;
+  const ice = line.ice === null ? '' : line.ice === HOT ? 'Hot, ' : `Ice: ${line.ice}, `;
+  return `${ice}Sug: ${line.sugar}${toppings ? ` + ${toppings}` : ''}`;
 }
 
 export function orderTotals(lines, discountRate = 0) {

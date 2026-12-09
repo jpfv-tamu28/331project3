@@ -5,8 +5,8 @@ import { claimRewardAccount, requireEmail } from './rewards.js';
 import { escapeHtml, sendEmail } from '../email.js';
 import { notifyOrderPlaced, orderEventStream } from '../orderEvents.js';
 import {
-  ICE_LEVELS, MAX_QUANTITY, MAX_TOPPING_COUNT, PAYMENT_METHODS, POINTS_PER_REWARD, REWARD_CENTS, SIZES,
-  SUGAR_LEVELS, TAX_RATE, pointsForPayment, sizedPriceCents,
+  HOT, ICE_LEVELS, MAX_QUANTITY, MAX_TOPPING_COUNT, PAYMENT_METHODS, POINTS_PER_REWARD, REWARD_CENTS, SIZES,
+  SUGAR_LEVELS, TAX_RATE, hasIceChoice, pointsForPayment, sizedPriceCents,
 } from '../../../shared/orderRules.js';
 
 // Active, in-window, not-exhausted code -> discount row, or null. `db` is the pool or a transaction client.
@@ -65,7 +65,9 @@ export function parseLines(items) {
       throw new HttpError(400, `Quantity must be between 1 and ${MAX_QUANTITY}.`);
     }
     if (!SIZES.some((sz) => sz.value === line.size)) throw new HttpError(400, 'Size must be S, M or L.');
-    if (!ICE_LEVELS.includes(line.ice)) throw new HttpError(400, 'Invalid ice level.');
+    if (line.ice !== null && line.ice !== HOT && !ICE_LEVELS.includes(line.ice)) {
+      throw new HttpError(400, 'Invalid ice level.');
+    }
     if (!SUGAR_LEVELS.includes(line.sugar)) throw new HttpError(400, 'Invalid sugar level.');
     const toppings = (Array.isArray(line.toppings) ? line.toppings : []).map((t) => {
       const count = Number(t?.count);
@@ -113,6 +115,7 @@ export function priceOrder(lines, menuRows, discount = null) {
   let subtotalCents = 0;
   const priced = lines.map((line) => {
     const drink = find(line.menuItemId, false);
+    if (line.ice === HOT && !hasIceChoice(drink)) throw new HttpError(400, `${drink.name} can't be served hot.`);
     const toppings = line.toppings.map((t) => ({ ...t, item: find(t.menuItemId, true) }));
     const drinkCents = sizedPriceCents(drink.priceCents, line.size);
     const unit = drinkCents + toppings.reduce((sum, t) => sum + t.item.priceCents * t.count, 0);
@@ -128,7 +131,8 @@ export function priceOrder(lines, menuRows, discount = null) {
 
 // Subtracts each ordered item's recipe ingredients from inventory. Throws 409 if any would go
 // negative, which rolls back the caller's transaction so the order is never placed.
-export async function deductOrderInventory(client, orderId) {
+// hotItemIds are the order_items rows for hot drinks, which use no ice.
+export async function deductOrderInventory(client, orderId, hotItemIds = []) {
   const { rows } = await client.query(
     `UPDATE inventory i
      SET quantity_on_hand = i.quantity_on_hand - used.amount,
@@ -137,12 +141,15 @@ export async function deductOrderInventory(client, orderId) {
        SELECT r.inventory_id, SUM(oi.quantity * r.quantity_required) AS amount
        FROM order_items oi
        JOIN recipes r ON r.menu_item_id = oi.menu_item_id
+       JOIN inventory ing ON ing.inventory_id = r.inventory_id
        WHERE oi.order_id = $1
+         -- shortcut: ice is found by ingredient name; a renamed Ice row would be deducted for hot drinks.
+         AND NOT (oi.order_item_id = ANY($2::int[]) AND ing.ingredient_name = 'Ice')
        GROUP BY r.inventory_id
      ) used
      WHERE i.inventory_id = used.inventory_id
      RETURNING i.ingredient_name AS name, i.quantity_on_hand AS "onHand"`,
-    [orderId],
+    [orderId, hotItemIds],
   );
   const short = rows.filter((r) => Number(r.onHand) < 0).map((r) => r.name);
   if (short.length) throw new HttpError(409, `Not enough inventory for this order: ${short.join(', ')}.`);
@@ -326,7 +333,7 @@ export function createOrderRoutes({
     const order = await runTransaction(async (client) => {
       const ids = [...new Set(lines.flatMap((l) => [l.menuItemId, ...l.toppings.map((t) => t.menuItemId)]))];
       const { rows: menuRows } = await client.query(
-        `SELECT menu_item_id AS id, name, item_type AS "itemType", price_cents AS "priceCents"
+        `SELECT menu_item_id AS id, name, category, item_type AS "itemType", price_cents AS "priceCents"
          FROM menu_items WHERE menu_item_id = ANY($1::int[]) AND is_available`,
         [ids],
       );
@@ -371,17 +378,20 @@ export function createOrderRoutes({
       const insertLine = `INSERT INTO order_items
         (order_id, menu_item_id, parent_order_item_id, item_name_snapshot, quantity, unit_price_cents)
         VALUES ($1, $2, $3, $4, $5, $6) RETURNING order_item_id AS id`;
+      const hotItemIds = [];
       for (const line of priced) {
-        const snapshot = `${line.drink.name} (${line.size}, ${line.ice} ice, ${line.sugar} sugar)`;
+        const ice = line.ice === null ? '' : line.ice === HOT ? 'hot, ' : `${line.ice} ice, `;
+        const snapshot = `${line.drink.name} (${line.size}, ${ice}${line.sugar} sugar)`;
         const { rows: [{ id: parentId }] } = await client.query(insertLine,
           [orderId, line.drink.id, null, snapshot, line.quantity, line.drinkCents]);
+        if (line.ice === HOT) hotItemIds.push(parentId);
         // One row per add-on, repeats folded into quantity (2 scoops on 3 drinks = 6).
         for (const t of line.toppings) {
           await client.query(insertLine,
             [orderId, t.item.id, parentId, t.item.name, t.count * line.quantity, t.item.priceCents]);
         }
       }
-      await deductOrderInventory(client, orderId);
+      await deductOrderInventory(client, orderId, hotItemIds);
       // Delivered by Postgres only when this transaction commits.
       await notifyPlaced(client, orderId);
       return {
