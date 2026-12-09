@@ -11,8 +11,12 @@
   flex-direction: column;
   gap: 4px;
   padding: 20px 12px;
-  background: var(--nav-bg);
-  border-right: 1px solid var(--line);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.cashier-nav :focus-visible {
+  outline-color: var(--on-brand);
 }
 
 .brand {
@@ -27,13 +31,22 @@
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: transparent;
-  color: var(--subtle);
+  color: var(--on-brand-muted);
   font-size: 13px;
   text-align: left;
 }
 
 .nav-item:hover {
-  background: var(--hover);
+  background: var(--on-brand-hover);
+  color: var(--on-brand);
+}
+
+.cashier-nav .nav-account {
+  border-top-color: var(--on-brand-line);
+}
+
+.cashier-nav .nav-account-name {
+  color: var(--on-brand-muted);
 }
 
 .nav-item.active {

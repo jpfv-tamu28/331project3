@@ -141,8 +141,8 @@ button:disabled {
 }
 
 .btn-primary {
-  background: var(--text);
-  color: var(--on-text);
+  background: var(--primary, var(--text));
+  color: var(--on-primary, var(--on-text));
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -255,7 +255,7 @@ select.field {
 .checkbox input {
   width: 16px;
   height: 16px;
-  accent-color: var(--text);
+  accent-color: var(--primary, var(--text));
 }
 
 .field-hint {
@@ -284,8 +284,8 @@ select.field {
 }
 
 .chip[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--on-text);
+  background: var(--primary, var(--text));
+  color: var(--on-primary, var(--on-text));
 }
 
 .segmented {
@@ -309,8 +309,8 @@ select.field {
 }
 
 .segmented button[aria-checked='true'] {
-  background: var(--text);
-  color: var(--on-text);
+  background: var(--primary, var(--text));
+  color: var(--on-primary, var(--on-text));
   font-weight: 700;
 }
 
@@ -734,7 +734,11 @@ select.field {
   justify-content: center;
   min-height: 100%;
   padding: 32px 20px;
-  background: var(--bg);
+  background: var(--brand, var(--bg));
+}
+
+.auth-gate :focus-visible {
+  outline-color: var(--on-brand, var(--focus));
 }
 
 .auth-card {
@@ -883,4 +887,44 @@ select.field {
 
 :root[data-theme='dark'] .modal::backdrop {
   background: rgb(0 0 0 / 0.55);
+}
+
+/* ---------- Staff orange theme (Portal, Cashier, Manager) ---------- */
+/* Uses the kiosk's tea-pour background color (#8a5a3c, Kiosk.css .kiosk-liquid-fill) as the brand.
+   The kiosk sets data-kiosk-theme on <html> while it is open, so none of this reaches it. */
+:root:not([data-kiosk-theme]) {
+  --brand: #8a5a3c;
+  --on-brand: #fff;
+  --on-brand-muted: rgb(255 255 255 / 0.82);
+  --on-brand-hover: rgb(255 255 255 / 0.14);
+  --on-brand-line: rgb(255 255 255 / 0.28);
+  --accent: #8a5a3c;
+  --bar: #8a5a3c;
+  --focus: #8a5a3c;
+  --primary: var(--brand);
+  --on-primary: #fff;
+  --primary-hover: #74492f;
+  --primary-active: #5f3b26;
+}
+
+/* Light mode: orange-tinted neutrals. */
+:root:not([data-kiosk-theme]):not([data-theme='dark']) {
+  --bg: #fbf6f2;
+  --nav-bg: #f7efe8;
+  --hover: #f5ebe3;
+  --row-hover: #fbf6f2;
+  --row-pressed: #f3e6db;
+  --row-line: #f3ebe4;
+  --line: #eaddd2;
+  --line-strong: #d4bfae;
+  --chip: #f5ece4;
+}
+
+/* Dark mode keeps its dark neutrals; text accents stay light enough to read on dark surfaces. */
+:root[data-theme='dark']:not([data-kiosk-theme]) {
+  --accent: #d19a6a;
+  --bar: #c0803f;
+  --focus: #d19a6a;
+  --primary-hover: #9c6847;
+  --primary-active: #74492f;
 }
