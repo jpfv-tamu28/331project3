@@ -196,6 +196,19 @@ export default function Kiosk() {
     }
   };
 
+  // Adds one of the drink as-is (no toppings, default options), skipping the customize dialog.
+  // NOTE: keep this line shape in sync with what CustomizeDialog passes to onSave.
+  const quickAdd = (item) => {
+    setLines((list) => {
+      // Merge into an identical plain line so repeated taps just raise its quantity.
+      const i = list.findIndex((l) => l.item.id === item.id && l.quick);
+      if (i >= 0) return list.map((l, j) => (j === i ? { ...l, quantity: l.quantity + 1 } : l));
+      return [...list, { item, quantity: 1, toppings: [], quick: true }];
+    });
+    setBump((b) => b + 1);
+    toast.success('Added to your order', item.name);
+  };
+
   const startOver = useCallback(() => {
     setLines([]);
     setPlaced(null);
@@ -336,6 +349,16 @@ export default function Kiosk() {
                         <span className="kiosk-tile-name">{item.name}</span>
                         {item.description && <span className="kiosk-tile-desc">{item.description}</span>}
                         <span className="kiosk-tile-price">{money(item.priceCents)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="kiosk-tile-add"
+                        aria-label={`Add ${item.name} to order`}
+                        onClick={() => quickAdd(item)}
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                        </svg>
                       </button>
                     </li>
                   ))}

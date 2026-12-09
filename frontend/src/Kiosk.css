@@ -341,6 +341,42 @@
   line-height: 1.25;
 }
 
+/* Quick-add button: sits over the tile's bottom-right corner, outside the tile button (no nested buttons). */
+.kiosk-grid > li:has(.kiosk-tile-add) {
+  position: relative;
+}
+
+.kiosk-tile-add {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent, #000);
+  box-shadow: 0 6px 14px -6px rgb(31 29 27 / 0.55);
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.kiosk-tile-add svg {
+  width: 24px;
+  height: 24px;
+}
+
+.kiosk-tile-add:active {
+  transform: scale(0.9);
+}
+
+:root[data-kiosk-theme='contrast'] .kiosk-tile-add {
+  border: 2px solid var(--text);
+}
+
 .kiosk-tile:hover {
   box-shadow: 0 10px 24px -14px rgb(31 29 27 / 0.45);
 }
